@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K리그1 2026 승부예측</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif;background:#070c1a;color:#e2e8f0;min-height:100vh}
+
+    /* ── HEADER ── */
+    .hdr{background:linear-gradient(135deg,#0f172a,#0a0f1e);border-bottom:2px solid #1e40af;padding:14px 20px;position:sticky;top:0;z-index:100;box-shadow:0 4px 24px rgba(30,64,175,.3)}
+    .hdr-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between}
+    .hdr-left{display:flex;align-items:center;gap:12px}
+    .hdr-logo{width:42px;height:42px;background:linear-gradient(135deg,#1d4ed8,#7c3aed);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+    .hdr-title{font-size:1.15rem;font-weight:900;color:#fff;letter-spacing:-.5px}
+    .hdr-sub{font-size:.72rem;color:#64748b;margin-top:2px}
+    .hdr-pct{text-align:right}
+    .hdr-pct-num{font-size:1.8rem;font-weight:900;line-height:1;color:#22d3ee}
+    .hdr-pct-label{font-size:.68rem;color:#475569;margin-top:2px}
+
+    /* ── WRAP ── */
+    .wrap{max-width:900px;margin:0 auto;padding:0 16px 60px}
+
+    /* ── STAT ROW ── */
+    .stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:16px 0 0}
+    @media(max-width:600px){.stat-row{grid-template-columns:repeat(2,1fr)}}
+    .sc{background:#0f172a;border:1px solid #1e293b;border-radius:12px;padding:14px;text-align:center;transition:transform .2s}
+    .sc:hover{transform:translateY(-2px)}
+    .sc-v{font-size:1.8rem;font-weight:900;line-height:1;margin-bottom:3px}
+    .sc-l{font-size:.68rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+    .cb{color:#3b82f6}.cg{color:#22c55e}.cr{color:#ef4444}.cy{color:#f59e0b}
+
+    /* ── PROGRESS ── */
+    .prog-wrap{padding:12px 0 0}
+    .prog-hdr{display:flex;justify-content:space-between;font-size:.72rem;color:#64748b;margin-bottom:5px}
+    .prog-track{background:#1e293b;border-radius:99px;height:6px;overflow:hidden}
+    .prog-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#1d4ed8,#7c3aed);transition:width .6s ease}
+
+    /* ── TABS ── */
+    .tabs{display:flex;gap:4px;padding:16px 0 0}
+    .tb{padding:7px 16px;border-radius:8px;border:none;cursor:pointer;font-size:.82rem;font-weight:700;transition:all .2s}
+    .tb.on{background:#1d4ed8;color:#fff}
+    .tb:not(.on){background:#0f172a;color:#64748b;border:1px solid #1e293b}
+    .tb:not(.on):hover{background:#1e293b;color:#e2e8f0}
+
+    /* ── ROUND NAV ── */
+    .round-nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0 12px;flex-wrap:wrap;gap:10px}
+    .round-nav-left{display:flex;align-items:center;gap:12px}
+    .round-btns{display:flex;align-items:center;gap:6px}
+    .rn-arrow{width:34px;height:34px;border-radius:8px;background:#0f172a;border:1px solid #1e293b;color:#94a3b8;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .2s}
+    .rn-arrow:hover:not(:disabled){background:#1e293b;color:#e2e8f0}
+    .rn-arrow:disabled{opacity:.3;cursor:not-allowed}
+    .round-label{font-size:1.1rem;font-weight:900;min-width:80px;text-align:center;color:#e2e8f0}
+    .round-dates{font-size:.72rem;color:#64748b;margin-top:1px}
+
+    /* ── API STATUS ── */
+    .api-status{display:flex;align-items:center;gap:8px}
+    .api-dot{width:8px;height:8px;border-radius:50%}
+    .dot-ok{background:#22c55e}
+    .dot-err{background:#ef4444}
+    .dot-loading{background:#f59e0b;animation:pulse 1s infinite}
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    .api-text{font-size:.72rem;color:#64748b}
+    .btn-refresh{padding:6px 14px;border-radius:7px;background:#1d4ed8;border:none;color:#fff;font-size:.75rem;font-weight:700;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px}
+    .btn-refresh:hover{background:#1e40af}
+    .btn-refresh:disabled{opacity:.5;cursor:not-allowed}
+    .spin{display:inline-block;animation:spin .8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ── LOADING SKELETON ── */
+    .skeleton{background:linear-gradient(90deg,#1e293b 25%,#263147 50%,#1e293b 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:12px;height:130px;margin-bottom:10px}
+    @keyframes shimmer{to{background-position:-200% 0}}
+
+    /* ── MATCH CARD ── */
+    .match-list{display:flex;flex-direction:column;gap:10px}
+    .mc{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;transition:border-color .2s}
+    .mc.correct{border-color:#22c55e;background:linear-gradient(135deg,#0f2a1a,#0f172a)}
+    .mc.wrong{border-color:#ef4444;background:linear-gradient(135deg,#2a0f0f,#0f172a)}
+    .mc.pending{border-color:#f59e0b}
+    .mc.nopred{border-color:#1e293b}
+    .mc.future{border-color:#1e3a5f}
+
+    .mc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .mc-date{font-size:.72rem;color:#64748b}
+    .mc-badge{font-size:.68rem;font-weight:700;padding:3px 8px;border-radius:20px}
+    .b-correct{background:#14532d;color:#22c55e}
+    .b-wrong{background:#450a0a;color:#ef4444}
+    .b-pending{background:#451a03;color:#f59e0b}
+    .b-future{background:#1e3a5f;color:#60a5fa}
+    .b-nopred{background:#1e293b;color:#64748b}
+
+    .mc-teams{display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;gap:10px;margin-bottom:14px}
+    .team-h{text-align:right}
+    .team-a{text-align:left}
+    .team-n{font-size:.92rem;font-weight:800;line-height:1.3}
+    .team-pred{font-size:.68rem;margin-top:3px}
+    .pred-h{color:#60a5fa}.pred-a{color:#fca5a5}.pred-d{color:#d1d5db}
+
+    .score-box{background:#070c1a;border-radius:10px;padding:10px;text-align:center}
+    .score-nums{font-size:1.5rem;font-weight:900;letter-spacing:3px;color:#fff}
+    .score-vs{font-size:.8rem;color:#475569;letter-spacing:2px}
+    .score-time{font-size:.68rem;color:#475569;margin-top:2px}
+
+    /* ── PREDICTION BUTTONS ── */
+    .pred-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+    .pred-label{font-size:.72rem;color:#64748b;font-weight:600}
+    .pred-btns{display:flex;gap:5px}
+    .pb{padding:5px 13px;border-radius:7px;border:2px solid transparent;cursor:pointer;font-size:.76rem;font-weight:700;transition:all .15s;background:#070c1a;color:#64748b}
+    .pb:hover{border-color:#1d4ed8;color:#93c5fd}
+    .pb.pH{background:#1e3a8a;color:#93c5fd;border-color:#3b82f6}
+    .pb.pD{background:#1f2937;color:#d1d5db;border-color:#6b7280}
+    .pb.pA{background:#7f1d1d;color:#fca5a5;border-color:#ef4444}
+
+    /* ── EMPTY / ERROR ── */
+    .empty{text-align:center;padding:50px 20px;color:#374151}
+    .empty-icon{font-size:2.5rem;margin-bottom:10px}
+    .empty-title{font-size:.9rem;font-weight:700;color:#64748b;margin-bottom:4px}
+    .empty-sub{font-size:.78rem}
+
+    /* ── STATS TAB ── */
+    .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+    .stats-box{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:18px}
+    .stats-box h3{font-size:.78rem;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px}
+    .srow{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #1e293b;font-size:.82rem}
+    .srow:last-child{border-bottom:none}
+    .srow-label{color:#94a3b8}
+    .srow-value{font-weight:700}
+
+    .bar-wrap{margin-bottom:10px}
+    .bar-top{display:flex;justify-content:space-between;font-size:.72rem;color:#64748b;margin-bottom:4px}
+    .bar-track{background:#070c1a;border-radius:99px;height:7px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:99px;transition:width .5s}
+
+    /* ── UPDATE TOAST ── */
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;border:1px solid #22c55e;color:#22c55e;padding:10px 20px;border-radius:10px;font-size:.82rem;font-weight:700;z-index:999;animation:fadeup .3s ease;pointer-events:none}
+    @keyframes fadeup{from{opacity:0;transform:translateX(-50%) translateY(10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+    /* ── STANDINGS ── */
+    .standings-wrap{background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;margin-bottom:4px}
+    .standings-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;cursor:pointer;user-select:none}
+    .standings-title{font-size:.85rem;font-weight:800;color:#94a3b8;display:flex;align-items:center;gap:8px}
+    .standings-updated{font-size:.68rem;color:#374151}
+    .standings-toggle{font-size:.72rem;color:#475569;padding:3px 8px;background:#1e293b;border-radius:6px;border:none;cursor:pointer;color:#64748b}
+    .standings-table{width:100%;border-collapse:collapse;font-size:.76rem}
+    .standings-table th{padding:4px 6px;text-align:center;color:#475569;font-weight:700;font-size:.65rem;text-transform:uppercase;border-bottom:1px solid #1e293b}
+    .standings-table th.left{text-align:left}
+    .standings-table td{padding:5px 6px;text-align:center;border-bottom:1px solid #0f172a}
+    .standings-table td.left{text-align:left}
+    .standings-table tr:last-child td{border-bottom:none}
+    .standings-table tr:hover td{background:#0a0e1a}
+    .srank{font-weight:900;font-size:.8rem;width:22px}
+    .srank.top3{color:#f59e0b}
+    .srank.relegation{color:#ef4444}
+    .steam-name{font-weight:700;color:#e2e8f0}
+    .spts{font-weight:900;color:#22d3ee}
+    .form-badge{display:inline-block;width:14px;height:14px;border-radius:3px;font-size:.55rem;font-weight:900;line-height:14px;text-align:center}
+    .form-w{background:#166534;color:#4ade80}
+    .form-d{background:#1f2937;color:#9ca3af}
+    .form-l{background:#7f1d1d;color:#fca5a5}
+    .standings-load{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px;color:#475569;font-size:.8rem}
+
+    /* ── ROUND PILLS ── */
+    .round-pills{display:flex;flex-wrap:wrap;gap:5px;padding:8px 0}
+    .rp{padding:4px 10px;border-radius:20px;font-size:.7rem;font-weight:700;cursor:pointer;border:1px solid #1e293b;background:#0f172a;color:#64748b;transition:all .15s}
+    .rp:hover{border-color:#1d4ed8;color:#93c5fd}
+    .rp.rp-on{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+    .rp.rp-has{border-color:#22c55e30;color:#4ade80}
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useMemo, useRef } = React;
+
+/* ══ CONFIG ══ */
+const STORAGE_KEY = 'kleague1_2026_v4';
+const LEAGUE_ID   = '4689';      // TheSportsDB K League 1
+const SEASON      = '2026';
+const TOTAL_ROUNDS  = 33;
+const TOTAL_MATCHES = 198; // 12팀 × 33라운드 ÷ 2 = 198 (정규시즌 전체 경기수)
+const FIRST_PRED_ROUND = 6;  // 3/29 기준 – 4월 개막 6라운드부터 예측 가능
+const API_BASE    = 'https://www.thesportsdb.com/api/v1/json/3';
+
+function isPastRound(r) { return r < FIRST_PRED_ROUND; }
+
+/* ══ TEAM NAME MAP (EN → KO) ══ */
+const TEAM_MAP = {
+  'Jeonbuk Hyundai Motors':'전북 현대','Jeonbuk Hyundai':'전북 현대','Jeonbuk':'전북 현대',
+  'Ulsan HD':'울산 HD','Ulsan Hyundai':'울산 HD','Ulsan':'울산 HD',
+  'FC Seoul':'FC서울','Seoul':'FC서울',
+  'Incheon United':'인천 유나이티드','Incheon':'인천 유나이티드',
+  'Pohang Steelers':'포항 스틸러스','Pohang':'포항 스틸러스',
+  'Jeju United':'제주 유나이티드','Jeju':'제주 유나이티드',
+  'Gwangju FC':'광주 FC','Gwangju':'광주 FC',
+  'Gangwon FC':'강원 FC','Gangwon':'강원 FC',
+  'Daejeon Citizen':'대전 하나','Daejeon Hana Citizen':'대전 하나','Daejeon':'대전 하나',
+  'Gimcheon Sangmu':'김천 상무','Gimcheon':'김천 상무',
+  'Bucheon FC 1995':'부천 FC','Bucheon FC':'부천 FC','Bucheon':'부천 FC',
+  'FC Anyang':'FC 안양','Anyang':'FC 안양',
+};
+function koName(n) {
+  if (!n) return n;
+  for (const [en,ko] of Object.entries(TEAM_MAP)) {
+    if (n === en || n.toLowerCase() === en.toLowerCase()) return ko;
+  }
+  // partial match
+  for (const [en,ko] of Object.entries(TEAM_MAP)) {
+    if (n.includes(en) || en.includes(n)) return ko;
+  }
+  return n;
+}
+
+/* ══ ROUND 1 FALLBACK DATA ══ */
+const R1_FALLBACK = [
+  {id:'local_r1_1',round:1,home:'인천 유나이티드',away:'FC서울',         date:'2026-02-28',time:'14:00',homeScore:null,awayScore:null},
+  {id:'local_r1_2',round:1,home:'울산 HD',        away:'강원 FC',       date:'2026-02-28',time:'14:00',homeScore:null,awayScore:null},
+  {id:'local_r1_3',round:1,home:'김천 상무',       away:'포항 스틸러스', date:'2026-02-28',time:'16:30',homeScore:null,awayScore:null},
+  {id:'local_r1_4',round:1,home:'전북 현대',       away:'부천 FC',       date:'2026-03-01',time:'14:00',homeScore:null,awayScore:null},
+  {id:'local_r1_5',round:1,home:'제주 유나이티드', away:'광주 FC',       date:'2026-03-01',time:'16:30',homeScore:null,awayScore:null},
+  {id:'local_r1_6',round:1,home:'대전 하나',       away:'FC 안양',       date:'2026-03-02',time:'14:00',homeScore:null,awayScore:null},
+];
+
+/* ══ STORAGE ══ */
+function loadStore() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch { return {}; }
+}
+function saveStore(d) { localStorage.setItem(STORAGE_KEY, JSON.stringify(d)); }
+
+/* ══ HELPERS ══ */
+
+// 로컬 기준 오늘 날짜를 'YYYY-MM-DD' 형식으로 반환
+function localDateStr(date) {
+  const d = date || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function getResult(m) {
+  if (m.homeScore === null || m.awayScore === null || m.homeScore === undefined || m.awayScore === undefined) return null;
+  const h = Number(m.homeScore), a = Number(m.awayScore);
+  if (isNaN(h) || isNaN(a)) return null;
+
+  // ★ 핵심 수정: 경기 날짜가 오늘 이전이어야만 결과로 인정
+  // → API가 미래/당일 경기에 기본값 0:0을 반환해도 결과로 처리하지 않음
+  if (m.date) {
+    const today = localDateStr();
+    if (m.date >= today) return null; // 오늘 포함 미래 경기는 결과 없음
+  }
+
+  if (h > a) return 'H';
+  if (h === a) return 'D';
+  return 'A';
+}
+
+function matchStatus(m, pred) {
+  const res = getResult(m);
+  // 날짜 비교도 localDateStr 기준으로 통일
+  const isFuture = m.date ? m.date >= localDateStr() : false;
+  if (res !== null) {
+    // 결과가 있는 경우 (= 경기 완전 종료)
+    if (!pred) return 'nopred-done';
+    return res === pred ? 'correct' : 'wrong';
+  }
+  // 결과 없음 = 아직 안 끝난 경기
+  if (!pred) return isFuture ? 'future' : 'nopred';
+  return isFuture ? 'future-pred' : 'pending';
+}
+function pct(c,t) { return t===0 ? null : Math.round(c/t*100); }
+function pctStr(c,t) { const p=pct(c,t); return p===null ? '-' : p+'%'; }
+function dateRangeStr(matches) {
+  if (!matches || !matches.length) return '';
+  const dates = matches.map(m => m.date).filter(Boolean).sort();
+  const fmt = d => {
+    if (!d) return '';
+    const [,m,day] = d.split('-');
+    return `${parseInt(m)}/${parseInt(day)}`;
+  };
+  if (dates[0] === dates[dates.length-1]) return fmt(dates[0]);
+  return `${fmt(dates[0])} ~ ${fmt(dates[dates.length-1])}`;
+}
+
+/* ══ API ══ */
+async function fetchRound(round) {
+  const url = `${API_BASE}/eventsround.php?id=${LEAGUE_ID}&r=${round}&s=${SEASON}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data.events || data.events.length === 0) throw new Error('no data');
+  return data.events.map(e => ({
+    id: String(e.idEvent),
+    round: parseInt(e.intRound) || round,
+    home: koName(e.strHomeTeam),
+    away: koName(e.strAwayTeam),
+    homeEn: e.strHomeTeam,
+    awayEn: e.strAwayTeam,
+    date: e.dateEvent || null,
+    time: e.strTime ? e.strTime.substring(0,5) : null,
+    homeScore: (e.intHomeScore !== null && e.intHomeScore !== '') ? parseInt(e.intHomeScore) : null,
+    awayScore: (e.intAwayScore !== null && e.intAwayScore !== '') ? parseInt(e.intAwayScore) : null,
+    venue: e.strVenue || null,
+    thumb: e.strThumb || null,
+  })).sort((a,b) => {
+    const da = new Date((a.date||'2099-01-01')+'T'+(a.time||'00:00'));
+    const db = new Date((b.date||'2099-01-01')+'T'+(b.time||'00:00'));
+    return da - db;
+  });
+}
+
+/* ══ STANDINGS API ══
+   TheSportsDB 키 "3"은 상위 5개 팀만 반환하는 제한이 있음.
+   키 "123"(공개 데모 키)으로 먼저 시도하고, 12팀 미만이면
+   로컬 roundData에서 직접 순위를 계산하는 fallback으로 보완.
+*/
+async function fetchStandingsFromAPI() {
+  // 키 "123" 먼저 시도 (더 많은 데이터 반환)
+  for (const key of ['123', '3']) {
+    try {
+      const url = `https://www.thesportsdb.com/api/v1/json/${key}/lookuptable.php?l=${LEAGUE_ID}&s=${SEASON}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (!res.ok) continue;
+      const data = await res.json();
+      if (!data.table || data.table.length === 0) continue;
+      const rows = data.table.map(t => ({
+        rank:   parseInt(t.intRank) || 0,
+        team:   koName(t.strTeam) || t.strTeam,
+        played: parseInt(t.intPlayed) || 0,
+        win:    parseInt(t.intWin)    || 0,
+        draw:   parseInt(t.intDraw)   || 0,
+        loss:   parseInt(t.intLoss)   || 0,
+        gf:     parseInt(t.intGoalsFor)     || 0,
+        ga:     parseInt(t.intGoalsAgainst) || 0,
+        gd:     parseInt(t.intGoalDifference) || 0,
+        pts:    parseInt(t.intPoints) || 0,
+        form:   t.strForm || '',
+        source: 'api',
+      })).sort((a,b) => a.rank - b.rank);
+      if (rows.length >= 12) return rows;   // 12팀 모두 있으면 그대로 사용
+      if (rows.length >= 6)  return rows;   // 절반 이상이면 일단 반환 (fallback에서 보완)
+    } catch(_) {}
+  }
+  return null;
+}
+
+/* 로컬 roundData → 순위 직접 계산 */
+function computeStandingsFromLocal(roundData) {
+  const teams = {};
+  const KL1_TEAMS = [
+    '전북 현대','울산 HD','FC서울','인천 유나이티드','포항 스틸러스',
+    '제주 유나이티드','광주 FC','강원 FC','대전 하나','김천 상무','부천 FC','FC 안양',
+  ];
+  // 초기화
+  KL1_TEAMS.forEach(t => {
+    teams[t] = { team:t, played:0, win:0, draw:0, loss:0, gf:0, ga:0, gd:0, pts:0, form:'', source:'local' };
+  });
+
+  // 결과가 있는 경기만 집계
+  for (const matches of Object.values(roundData)) {
+    for (const m of matches) {
+      const res = getResult(m);
+      if (res === null) continue;
+      const h = Number(m.homeScore), a = Number(m.awayScore);
+      const ht = teams[m.home], at = teams[m.away];
+      if (!ht || !at) continue;
+
+      ht.played++; at.played++;
+      ht.gf += h;  ht.ga += a;  ht.gd = ht.gf - ht.ga;
+      at.gf += a;  at.ga += h;  at.gd = at.gf - at.ga;
+
+      if (res === 'H') {
+        ht.win++; ht.pts += 3; at.loss++;
+        ht.form += 'W'; at.form += 'L';
+      } else if (res === 'D') {
+        ht.draw++; ht.pts++; at.draw++; at.pts++;
+        ht.form += 'D'; at.form += 'D';
+      } else {
+        at.win++; at.pts += 3; ht.loss++;
+        at.form += 'W'; ht.form += 'L';
+      }
+    }
+  }
+
+  // 순위 정렬: 승점 → 골득실 → 득점
+  return Object.values(teams)
+    .sort((a,b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf)
+    .map((t,i) => ({ ...t, rank: i+1 }));
+}
+
+/* ══════════ STANDINGS COMPONENT ══════════ */
+function Standings({ roundData }) {
+  const [table,   setTable]   = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error,   setError]   = useState(null);
+  const [open,    setOpen]    = useState(true);
+  const [updated, setUpdated] = useState(null);
+  const [src,     setSrc]     = useState('');  // 'api' | 'local'
+
+  const load = async () => {
+    setLoading(true); setError(null);
+    try {
+      let rows = await fetchStandingsFromAPI();
+
+      // API가 12팀 미만이면 로컬 계산으로 보완
+      if (!rows || rows.length < 12) {
+        const localRows = computeStandingsFromLocal(roundData);
+        if (localRows.some(r => r.played > 0)) {
+          rows = localRows;
+          setSrc('local');
+        } else if (rows) {
+          setSrc('api-partial');
+        } else {
+          throw new Error('데이터 없음');
+        }
+      } else {
+        setSrc('api');
+      }
+
+      setTable(rows);
+      setUpdated(new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}));
+    } catch(e) {
+      setError(e.message);
+    } finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []); // 최초 1회 로드
+
+  const formChar = c => {
+    if (!c) return null;
+    const up = c.toUpperCase();
+    if (up === 'W') return <span className="form-badge form-w">W</span>;
+    if (up === 'D') return <span className="form-badge form-d">D</span>;
+    if (up === 'L') return <span className="form-badge form-l">L</span>;
+    return null;
+  };
+
+  return (
+    <div className="standings-wrap">
+      <div className="standings-header" onClick={() => setOpen(o => !o)}>
+        <div className="standings-title">
+          🏆 K리그1 2026 현재 순위
+          {updated && <span className="standings-updated">({updated} 기준)</span>}
+          {src === 'local' && (
+            <span style={{fontSize:'.62rem',color:'#475569',fontWeight:600,marginLeft:4}}>
+              로드된 라운드 기준
+            </span>
+          )}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:8}}>
+          {!loading && (
+            <button className="standings-toggle" onClick={e => { e.stopPropagation(); load(); }}>⟳ 갱신</button>
+          )}
+          <span style={{color:'#475569',fontSize:'.8rem'}}>{open ? '▲' : '▼'}</span>
+        </div>
+      </div>
+
+      {open && (
+        <>
+          {loading && (
+            <div className="standings-load">
+              <span className="spin" style={{display:'inline-block',animation:'spin .8s linear infinite'}}>⟳</span>
+              순위 정보 불러오는 중…
+            </div>
+          )}
+          {!loading && error && (
+            <div className="standings-load" style={{flexDirection:'column',gap:4}}>
+              <span>📡 순위 정보를 불러오지 못했어요</span>
+              <span style={{fontSize:'.7rem',color:'#374151'}}>{error}</span>
+            </div>
+          )}
+          {!loading && table && table.length > 0 && (
+            <div style={{overflowX:'auto'}}>
+              <table className="standings-table">
+                <thead>
+                  <tr>
+                    <th style={{width:22}}>#</th>
+                    <th className="left">팀</th>
+                    <th>경기</th>
+                    <th>승</th>
+                    <th>무</th>
+                    <th>패</th>
+                    <th>득</th>
+                    <th>실</th>
+                    <th>차</th>
+                    <th>승점</th>
+                    <th>최근</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {table.map(r => (
+                    <tr key={r.rank}>
+                      <td><span className={`srank ${r.rank<=3?'top3':''} ${r.rank>=10?'relegation':''}`}>{r.rank}</span></td>
+                      <td className="left"><span className="steam-name">{r.team}</span></td>
+                      <td>{r.played}</td>
+                      <td style={{color:'#4ade80'}}>{r.win}</td>
+                      <td style={{color:'#94a3b8'}}>{r.draw}</td>
+                      <td style={{color:'#f87171'}}>{r.loss}</td>
+                      <td>{r.gf}</td>
+                      <td>{r.ga}</td>
+                      <td style={{color: r.gd>0?'#4ade80':r.gd<0?'#f87171':'#94a3b8'}}>
+                        {r.gd > 0 ? '+'+r.gd : r.gd}
+                      </td>
+                      <td><span className="spts">{r.pts}</span></td>
+                      <td>
+                        <div style={{display:'flex',gap:2,justifyContent:'center'}}>
+                          {r.form.split('').slice(-5).map((c,i) => (
+                            <span key={i}>{formChar(c)}</span>
+                          ))}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{fontSize:'.65rem',color:'#374151',marginTop:8,textAlign:'right'}}>
+                🟡 1~3위: ACL 진출권 &nbsp; 🔴 10~12위: 강등권 (기준은 시즌 중 변동 가능)
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ══════════ APP ══════════ */
+function App() {
+  const store = useMemo(() => loadStore(), []);
+
+  const [round, setRound]           = useState(store.lastRound || FIRST_PRED_ROUND);
+  const [roundData, setRoundData]   = useState(store.roundData || {});
+  const [preds, setPreds]           = useState(store.preds || {});
+  const [loading, setLoading]       = useState(false);
+  const [apiStatus, setApiStatus]   = useState('idle'); // idle|loading|ok|err
+  const [apiMsg, setApiMsg]         = useState('');
+  const [tab, setTab]               = useState('matches');
+  const [updating, setUpdating]     = useState(false);
+  const [toast, setToast]           = useState(null);
+  const [showPills, setShowPills]   = useState(false);
+
+  const toastTimer = useRef(null);
+
+  function showToast(msg) {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  }
+
+  /* persist */
+  useEffect(() => {
+    saveStore({ roundData, preds, lastRound: round });
+  }, [roundData, preds, round]);
+
+  /* load round */
+  const loadRound = useCallback(async (r, force=false) => {
+    if (!force && roundData[r] && roundData[r].length > 0) return;
+    setLoading(true);
+    setApiStatus('loading');
+    setApiMsg('데이터 로드 중…');
+    try {
+      const matches = await fetchRound(r);
+      setRoundData(prev => {
+        const existing = prev[r] || [];
+        // Merge: keep manual score overrides if API has no score yet
+        const merged = matches.map(apiM => {
+          const local = existing.find(l => l.id === apiM.id);
+          return {
+            ...apiM,
+            homeScore: apiM.homeScore !== null ? apiM.homeScore : (local?.homeScore ?? null),
+            awayScore: apiM.awayScore !== null ? apiM.awayScore : (local?.awayScore ?? null),
+          };
+        });
+        return { ...prev, [r]: merged };
+      });
+      setApiStatus('ok');
+      setApiMsg('');
+    } catch(e) {
+      setApiStatus('err');
+      setApiMsg(e.message === 'no data' ? `${r}라운드 데이터 없음 (시즌 미공개)` : 'API 연결 실패');
+      // R1 fallback
+      if (r === 1 && (!roundData[1] || roundData[1].length === 0)) {
+        setRoundData(prev => ({ ...prev, 1: R1_FALLBACK }));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [roundData]);
+
+  useEffect(() => { loadRound(round); }, [round]);
+
+  /* update results for current round */
+  const updateResults = async () => {
+    setUpdating(true);
+    try {
+      const matches = await fetchRound(round);
+      setRoundData(prev => {
+        const existing = prev[round] || [];
+        const merged = matches.map(apiM => {
+          const local = existing.find(l => l.id === apiM.id);
+          return {
+            ...apiM,
+            homeScore: apiM.homeScore !== null ? apiM.homeScore : (local?.homeScore ?? null),
+            awayScore: apiM.awayScore !== null ? apiM.awayScore : (local?.awayScore ?? null),
+          };
+        });
+        return { ...prev, [round]: merged };
+      });
+      setApiStatus('ok');
+      showToast('✅ 결과가 업데이트됐어요!');
+    } catch(e) {
+      showToast('❌ 업데이트 실패 – 잠시 후 다시 시도해주세요');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  /* predictions */
+  const setPred = useCallback((matchId, p) => {
+    setPreds(prev => ({ ...prev, [matchId]: prev[matchId] === p ? null : p }));
+  }, []);
+
+  /* stats – 과거 라운드(1~5)는 예측 통계에서 제외
+     · total     → TOTAL_MATCHES 상수 사용 (전체 경기수는 조회 여부와 무관)
+     · predicted → 예측을 입력한 경기수
+     · correct   → 예측이 맞은 경기수 (결과 확정 후)
+     · wrong     → 예측을 했는데 틀린 경기수 (결과 확정 후)
+     · predDone  → 예측한 경기 중 결과가 나온 수 (correct + wrong)
+  */
+  const stats = useMemo(() => {
+    let predicted=0, predDone=0, correct=0, wrong=0;
+    const byRound = {}, byType = {H:{pred:0,correct:0,fin:0}, D:{pred:0,correct:0,fin:0}, A:{pred:0,correct:0,fin:0}};
+    for (const [r, matches] of Object.entries(roundData)) {
+      const rNum = parseInt(r);
+      const past = isPastRound(rNum);
+      let rC=0,rF=0,rP=0;
+      for (const m of matches) {
+        const pred = past ? null : preds[m.id]; // 과거 라운드는 예측 무시
+        const res  = getResult(m);
+        if (pred) { predicted++; rP++; byType[pred].pred++; }
+        if (res !== null && pred) {   // 예측 + 결과 모두 있는 경우만
+          predDone++; rF++;
+          byType[pred].fin++;
+          if (res === pred) { correct++; rC++; byType[pred].correct++; }
+          else              { wrong++; }
+        }
+      }
+      byRound[rNum] = { total:matches.length, predicted:rP, finished:rF, correct:rC, past };
+    }
+    return {
+      total: TOTAL_MATCHES,  // 항상 고정값
+      predicted, predDone, correct, wrong,
+      pct: pct(correct, predDone),
+      byRound, byType
+    };
+  }, [roundData, preds]);
+
+  const currentMatches = roundData[round] || [];
+
+  return (
+    <div>
+      {/* HEADER */}
+      <div className="hdr">
+        <div className="hdr-inner">
+          <div className="hdr-left">
+            <div className="hdr-logo">⚽</div>
+            <div>
+              <div className="hdr-title">K리그1 2026 승부예측</div>
+              <div className="hdr-sub">하나은행 K리그1 · 총 12팀 · 33라운드</div>
+            </div>
+          </div>
+          <div className="hdr-pct">
+            <div className="hdr-pct-num">
+              {stats.pct === null ? '-' : stats.pct + '%'}
+            </div>
+            <div className="hdr-pct-label">전체 적중률</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="wrap">
+        {/* STAT CARDS */}
+        <div className="stat-row">
+          {[
+            ['전체 경기', stats.total, 'cb'],
+            ['예측 완료', stats.predicted, 'cy'],
+            ['적중', stats.correct, 'cg'],
+            ['미적중', stats.wrong, 'cr'],
+          ].map(([l,v,c]) => (
+            <div className="sc" key={l}>
+              <div className={`sc-v ${c}`}>{v}</div>
+              <div className="sc-l">{l}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* PROGRESS */}
+        <div className="prog-wrap">
+          <div className="prog-hdr">
+            <span>누적 적중률 (예측한 경기 중 결과 확정 기준)</span>
+            <span>{stats.correct} / {stats.predDone} 경기</span>
+          </div>
+          <div className="prog-track">
+            <div className="prog-fill" style={{width: stats.predDone ? stats.pct+'%' : '0%'}} />
+          </div>
+        </div>
+
+        {/* TABS */}
+        <div className="tabs">
+          {[['matches','🎯 경기 예측'],['stats','📊 통계']].map(([k,l]) => (
+            <button key={k} className={`tb ${tab===k?'on':''}`} onClick={()=>setTab(k)}>{l}</button>
+          ))}
+        </div>
+
+        {/* ── MATCHES TAB ── */}
+        {tab === 'matches' && (
+          <div>
+            {/* 순위 테이블 */}
+            <div style={{paddingTop:16}}>
+              <Standings roundData={roundData} />
+            </div>
+
+            {/* Round navigation */}
+            <div className="round-nav">
+              <div className="round-nav-left">
+                <div className="round-btns">
+                  <button className="rn-arrow" onClick={()=>setRound(r=>Math.max(1,r-1))} disabled={round<=1}>‹</button>
+                  <div>
+                    <div className="round-label" style={{color: isPastRound(round) ? '#64748b' : '#e2e8f0'}}>
+                      {round}라운드
+                      {isPastRound(round) && <span style={{fontSize:'.6rem',marginLeft:6,color:'#475569',fontWeight:600,verticalAlign:'middle'}}>과거</span>}
+                    </div>
+                    <div className="round-dates">{dateRangeStr(currentMatches)}</div>
+                  </div>
+                  <button className="rn-arrow" onClick={()=>setRound(r=>Math.min(TOTAL_ROUNDS,r+1))} disabled={round>=TOTAL_ROUNDS}>›</button>
+                </div>
+                <button
+                  className="rn-arrow"
+                  title="전체 라운드 보기"
+                  onClick={()=>setShowPills(p=>!p)}
+                  style={{width:'auto',padding:'0 10px',fontSize:'.72rem',gap:4}}>
+                  📋 전체
+                </button>
+              </div>
+              <div className="api-status">
+                {apiStatus === 'loading' && <><span className="api-dot dot-loading" /><span className="api-text">로딩중</span></>}
+                {apiStatus === 'ok'      && <><span className="api-dot dot-ok"      /><span className="api-text">TheSportsDB 연결됨</span></>}
+                {apiStatus === 'err'     && <><span className="api-dot dot-err"     /><span className="api-text">{apiMsg}</span></>}
+                <button className="btn-refresh" onClick={updateResults} disabled={updating}>
+                  <span className={updating?'spin':''}>⟳</span>
+                  {updating ? '업데이트 중…' : '결과 새로고침'}
+                </button>
+              </div>
+            </div>
+
+            {/* Round pills */}
+            {showPills && (
+              <div className="round-pills">
+                <div style={{width:'100%',fontSize:'.68rem',color:'#475569',marginBottom:4,fontWeight:600}}>
+                  <span style={{color:'#64748b'}}>■</span> 과거 (결과만 조회) &nbsp;
+                  <span style={{color:'#22c55e'}}>■</span> 예측 가능 (6R~)
+                </div>
+                {Array.from({length:TOTAL_ROUNDS},(_,i)=>i+1).map(r => {
+                  const rd = roundData[r];
+                  const hasData = rd && rd.length > 0;
+                  const past = isPastRound(r);
+                  return (
+                    <button key={r}
+                      className={`rp ${round===r?'rp-on':''} ${hasData&&!past?'rp-has':''}`}
+                      style={past ? {opacity:.5, borderStyle:'dashed'} : {}}
+                      onClick={()=>{ setRound(r); setShowPills(false); }}>
+                      {r}R
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Loading skeleton */}
+            {loading && (
+              <div>
+                {[1,2,3,4,5,6].map(i => <div key={i} className="skeleton" style={{marginBottom:10}} />)}
+              </div>
+            )}
+
+            {/* Error state */}
+            {!loading && apiStatus === 'err' && currentMatches.length === 0 && (
+              <div className="empty">
+                <div className="empty-icon">📡</div>
+                <div className="empty-title">{apiMsg}</div>
+                <div className="empty-sub" style={{color:'#64748b',marginTop:4}}>
+                  아직 일정이 공개되지 않았거나 API 연결에 문제가 있어요.<br/>
+                  잠시 후 '결과 새로고침' 버튼을 눌러 다시 시도해보세요.
+                </div>
+              </div>
+            )}
+
+            {/* Past-round notice banner */}
+            {!loading && isPastRound(round) && currentMatches.length > 0 && (
+              <div style={{
+                margin:'0 0 12px', padding:'10px 16px',
+                background:'#1a1a2e', border:'1px solid #334155',
+                borderRadius:10, display:'flex', alignItems:'center', gap:10
+              }}>
+                <span style={{fontSize:'1.1rem'}}>🔒</span>
+                <div>
+                  <div style={{fontSize:'.8rem',fontWeight:800,color:'#94a3b8'}}>
+                    {round}라운드는 예측 기간이 지났어요
+                  </div>
+                  <div style={{fontSize:'.72rem',color:'#475569',marginTop:2}}>
+                    6라운드(4월)부터 예측을 입력할 수 있어요. 결과는 아래에서 확인하세요.
+                  </div>
+                </div>
+                <button
+                  onClick={()=>setRound(FIRST_PRED_ROUND)}
+                  style={{marginLeft:'auto',padding:'6px 14px',borderRadius:7,background:'#1d4ed8',
+                    border:'none',color:'#fff',fontSize:'.75rem',fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>
+                  6R으로 이동 →
+                </button>
+              </div>
+            )}
+
+            {/* Match list */}
+            {!loading && currentMatches.length > 0 && (
+              <div className="match-list">
+                {currentMatches.map(m => (
+                  <MatchCard key={m.id} m={m} pred={preds[m.id]} onPred={setPred}
+                    isPast={isPastRound(round)} />
+                ))}
+              </div>
+            )}
+
+            {/* Round prediction summary */}
+            {!loading && currentMatches.length > 0 && (() => {
+              const rMatches = currentMatches;
+              const rPred    = rMatches.filter(m => preds[m.id]).length;
+              const rFin     = rMatches.filter(m => getResult(m) !== null).length;
+              const rCorrect = rMatches.filter(m => {
+                const res = getResult(m);
+                return res !== null && preds[m.id] === res;
+              }).length;
+              return (
+                <div style={{
+                  marginTop:14, padding:'12px 16px', background:'#0f172a',
+                  border:'1px solid #1e293b', borderRadius:12,
+                  display:'flex', alignItems:'center', justifyContent:'space-between',
+                  flexWrap:'wrap', gap:8
+                }}>
+                  <span style={{fontSize:'.78rem',color:'#64748b'}}>
+                    {round}라운드 · {rMatches.length}경기 · 예측 {rPred}건
+                  </span>
+                  <span style={{fontSize:'.9rem',fontWeight:800,
+                    color: rFin>0 ? (rCorrect/rFin >= .6 ? '#22c55e' : rCorrect/rFin >= .4 ? '#f59e0b' : '#ef4444') : '#64748b'}}>
+                    {rFin > 0 ? `${rCorrect}/${rFin} 적중 (${pctStr(rCorrect,rFin)})` : '결과 대기 중'}
+                  </span>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {/* ── STATS TAB ── */}
+        {tab === 'stats' && (
+          <div style={{paddingTop:16}}>
+            <div className="stats-grid">
+              {/* Overall */}
+              <div className="stats-box">
+                <h3>📈 전체 요약</h3>
+                {[
+                  ['시즌 전체 경기', `${stats.total}경기`],
+                  ['예측 입력', `${stats.predicted}건`],
+                  ['결과 확정 (예측 경기)', `${stats.predDone}경기`],
+                  ['적중', `${stats.correct}건`],
+                  ['미적중', `${stats.wrong}건`],
+                  ['전체 적중률', stats.pct !== null ? stats.pct+'%' : '-'],
+                ].map(([l,v]) => (
+                  <div className="srow" key={l}>
+                    <span className="srow-label">{l}</span>
+                    <span className="srow-value">{v}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* By prediction type */}
+              <div className="stats-box">
+                <h3>🏷 예측 유형별</h3>
+                {[
+                  ['홈 승 (H)', 'H', '#3b82f6'],
+                  ['무승부 (D)', 'D', '#6b7280'],
+                  ['원정 승 (A)', 'A', '#ef4444'],
+                ].map(([label, type, color]) => {
+                  const t = stats.byType[type];
+                  return (
+                    <div className="bar-wrap" key={type}>
+                      <div className="bar-top">
+                        <span>{label}</span>
+                        <span>{pctStr(t.correct, t.fin)} ({t.correct}/{t.fin})</span>
+                      </div>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{
+                          width: t.fin > 0 ? pct(t.correct,t.fin)+'%' : '0%',
+                          background: color
+                        }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* By round */}
+              <div className="stats-box" style={{gridColumn:'span 2'}}>
+                <h3>📅 라운드별 적중률</h3>
+                {Object.keys(stats.byRound).length === 0 && (
+                  <div style={{color:'#374151',fontSize:'.8rem'}}>아직 데이터 없음</div>
+                )}
+                {Object.entries(stats.byRound)
+                  .sort(([a],[b]) => parseInt(a)-parseInt(b))
+                  .map(([r,d]) => (
+                  <div className="bar-wrap" key={r} style={d.past ? {opacity:.5} : {}}>
+                    <div className="bar-top">
+                      <span style={{color: d.past ? '#475569' : '#94a3b8'}}>
+                        {r}라운드
+                        {d.past && <span style={{fontSize:'.62rem',marginLeft:4,color:'#374151'}}>(예측 제외)</span>}
+                        <span style={{color:'#374151',fontSize:'.68rem',marginLeft:4}}>({d.total}경기)</span>
+                      </span>
+                      <span style={{color: d.past ? '#374151' : d.fin>0 ? '#22c55e' : '#475569'}}>
+                        {d.past ? `결과만 조회` : `${pctStr(d.correct,d.fin)} (${d.correct}/${d.fin})`}
+                      </span>
+                    </div>
+                    <div className="bar-track">
+                      <div className="bar-fill" style={{
+                        width: d.fin > 0 && !d.past ? pct(d.correct,d.fin)+'%' : d.past && d.fin>0 ? '100%' : '0%',
+                        background: d.past ? '#1e293b' : 'linear-gradient(90deg,#1d4ed8,#7c3aed)'
+                      }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* TOAST */}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+/* ══════════ MATCH CARD ══════════ */
+function MatchCard({ m, pred, onPred, isPast }) {
+  const result  = getResult(m);
+  // past rounds: ignore pred for status display
+  const status  = isPast
+    ? (result !== null ? 'past-done' : 'past-pending')
+    : matchStatus(m, pred);
+  const hasResult = result !== null;
+
+  const cardCls = {
+    correct:'mc correct', wrong:'mc wrong', pending:'mc pending',
+    future:'mc future', 'future-pred':'mc future', nopred:'mc nopred',
+    'nopred-done':'mc nopred',
+    'past-done':'mc nopred', 'past-pending':'mc',
+  }[status] || 'mc';
+
+  const badge = {
+    correct:        { cls:'mc-badge b-correct', txt:'✅ 적중' },
+    wrong:          { cls:'mc-badge b-wrong',   txt:'❌ 미적중' },
+    pending:        { cls:'mc-badge b-pending', txt:'⏳ 결과 대기 중' },
+    future:         { cls:'mc-badge b-future',  txt:'📅 경기 예정' },
+    'future-pred':  { cls:'mc-badge b-future',  txt:'✏️ 예측 완료' },
+    nopred:         { cls:'mc-badge b-nopred',  txt:'예측 미입력' },
+    'nopred-done':  { cls:'mc-badge b-nopred',  txt:'종료 (예측 없음)' },
+    'past-done':    { cls:'mc-badge b-nopred',  txt:'종료' },
+    'past-pending': { cls:'mc-badge b-future',  txt:'📅 일정 확인 중' },
+  }[status];
+
+  const dateStr = m.date
+    ? new Date(m.date+'T00:00:00').toLocaleDateString('ko-KR',{month:'numeric',day:'numeric',weekday:'short'})
+    : '';
+
+  return (
+    <div className={cardCls}>
+      <div className="mc-top">
+        <span className="mc-date">{dateStr} {m.time ? m.time.substring(0,5) : ''} {m.venue ? `· ${m.venue}` : ''}</span>
+        {badge && <span className={badge.cls}>{badge.txt}</span>}
+      </div>
+
+      <div className="mc-teams">
+        <div className="team-h">
+          <div className="team-n">{m.home}</div>
+          {pred === 'H' && <div className="team-pred pred-h">← 내 예측</div>}
+        </div>
+
+        <div className="score-box">
+          {hasResult
+            ? <div className="score-nums">{m.homeScore}&nbsp;:&nbsp;{m.awayScore}</div>
+            : <div className="score-vs">VS</div>
+          }
+        </div>
+
+        <div className="team-a">
+          <div className="team-n">{m.away}</div>
+          {pred === 'A' && <div className="team-pred pred-a">내 예측 →</div>}
+        </div>
+      </div>
+
+      {/* Prediction row – 과거 라운드는 예측 UI 숨김 */}
+      {isPast ? (
+        hasResult ? (
+          <div style={{
+            padding:'8px 12px', borderRadius:8,
+            background:'rgba(100,116,139,.08)',
+            fontSize:'.75rem', color:'#94a3b8',
+            display:'flex', alignItems:'center', gap:6
+          }}>
+            결과: {m.homeScore===m.awayScore ? '무승부' : m.homeScore > m.awayScore ? `${m.home} 승` : `${m.away} 승`}
+            &nbsp;({m.homeScore} : {m.awayScore})
+          </div>
+        ) : (
+          <div style={{fontSize:'.72rem',color:'#374151',fontStyle:'italic'}}>결과 대기 중…</div>
+        )
+      ) : (
+        <>
+          <div className="pred-row">
+            <span className="pred-label">
+              예측:{' '}
+              {pred
+                ? <span style={{fontWeight:800, color: pred==='H'?'#60a5fa':pred==='D'?'#d1d5db':'#fca5a5'}}>
+                    {pred==='H'?'홈 승':pred==='D'?'무승부':'원정 승'}
+                  </span>
+                : <span style={{color:'#374151'}}>미입력</span>
+              }
+              {hasResult && pred && (
+                <span style={{marginLeft:6}}>{result === pred ? '🎯' : '✗'}</span>
+              )}
+            </span>
+            <div className="pred-btns">
+              {['H','D','A'].map(p => (
+                <button key={p}
+                  className={`pb ${pred===p ? 'p'+p : ''}`}
+                  onClick={() => onPred(m.id, p)}>
+                  {p==='H' ? '홈 승' : p==='D' ? '무' : '원정 승'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Result outcome detail */}
+          {hasResult && pred && (
+            <div style={{
+              marginTop:10, padding:'8px 12px', borderRadius:8,
+              background: result===pred ? 'rgba(34,197,94,.1)' : 'rgba(239,68,68,.1)',
+              fontSize:'.75rem', color: result===pred ? '#4ade80' : '#fca5a5',
+              display:'flex', alignItems:'center', gap:6
+            }}>
+              {result===pred
+                ? `✅ 적중! ${m.home} ${m.homeScore}:${m.awayScore} ${m.away}`
+                : `❌ 미적중 · 실제 결과: ${m.homeScore===m.awayScore?'무승부':m.homeScore>m.awayScore?m.home+' 승':m.away+' 승'} (${m.homeScore}:${m.awayScore})`
+              }
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
